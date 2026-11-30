@@ -8,42 +8,42 @@
   <img src="https://img.shields.io/badge/FastAPI-OpenAPI%203.1-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/DuckDB-1.5-fff000?logo=duckdb&logoColor=black" alt="DuckDB">
   <img src="https://img.shields.io/badge/license-MIT-52514e" alt="MIT">
-  <a href="https://github.com/silvano-moraes-de-souza/30-days-data-eng"><img src="https://img.shields.io/badge/30%20days-day%2006-0b0b0b" alt="30 Days of Data & Software Engineering"></a>
+  <a href="https://github.com/silvano-moraes-de-souza/30-days-data-eng"><img src="https://img.shields.io/badge/30%20dias-dia%2006-0b0b0b" alt="30 Dias de Dados e Engenharia de Software"></a>
 </p>
 
-> A read-only REST API over the lakehouse of day 04: daily sales, summaries, top categories and order lookups, served by FastAPI and DuckDB straight from Parquet. Typed responses, keyset pagination, errors as problem details, conditional requests, and latency measured under load.
+> Uma API REST somente leitura sobre o lakehouse do dia 04: vendas diárias, resumos, categorias principais e consulta de pedidos, servida por FastAPI e DuckDB direto do Parquet. Respostas tipadas, paginação keyset, erros como problem details, requisições condicionais e latência medida sob carga.
 
 <table>
 <tr>
-<td align="center"><b>0 cents off</b><br/>API revenue vs the source,<br/>checked on every test run</td>
-<td align="center"><b>24x</b><br/>summary from gold 3.7 ms vs<br/>from 1M silver orders 86 ms</td>
-<td align="center"><b>3,763 req/s</b><br/>ETag revalidation (304),<br/>p50 1.9 ms</td>
-<td align="center"><b>1.7 ms</b><br/>cost of one bound parameter<br/>in DuckDB's Python client</td>
+<td align="center"><b>0 centavos de diferença</b><br/>faturamento da API contra a origem,<br/>verificado em toda execução de teste</td>
+<td align="center"><b>24x</b><br/>resumo a partir de gold em 3,7 ms contra<br/>a partir de 1M de pedidos silver em 86 ms</td>
+<td align="center"><b>3.763 req/s</b><br/>revalidação por ETag (304),<br/>p50 de 1,9 ms</td>
+<td align="center"><b>1,7 ms</b><br/>custo de um parâmetro bound<br/>no cliente Python do DuckDB</td>
 </tr>
 </table>
 
-<sub>All numbers come from <a href="bench/run.py">bench/run.py</a> and <a href="results/">results/</a>.</sub>
+<sub>Todos os números vêm de <a href="bench/run.py">bench/run.py</a> e de <a href="results/">results/</a>.</sub>
 
-**Contents:** [Problem](#problem) · [Endpoints](#endpoints) · [Quickstart](#quickstart) · [Results](#results) · [How it works](#how-it-works) · [Engineering decisions](#engineering-decisions) · [Tests](#tests) · [Limitations](#limitations)
+**Conteúdo:** [Problema](#problema) · [Endpoints](#endpoints) · [Quickstart](#quickstart) · [Resultados](#resultados) · [Como funciona](#como-funciona) · [Decisões de engenharia](#decisoes-de-engenharia) · [Testes](#testes) · [Limitações](#limitacoes)
 
-## Problem
+## Problema
 
-A gold layer nobody can query is a folder of files. Dashboards, other services and people need it behind a stable contract: known fields and types, predictable errors, pages that do not slow down as the data grows, and answers that match the source.
+Uma camada gold que ninguém consegue consultar é uma pasta de arquivos. Dashboards, outros serviços e pessoas precisam dela atrás de um contrato estável: campos e tipos conhecidos, erros previsíveis, páginas que não ficam mais lentas conforme os dados crescem, e respostas que batem com a origem.
 
-This API puts that contract in front of the [mini-lakehouse](https://github.com/silvano-moraes-de-souza/mini-lakehouse) built on day 04, without copying the data into a database first.
+Esta API coloca esse contrato na frente do [mini-lakehouse](https://github.com/silvano-moraes-de-souza/mini-lakehouse) construído no dia 04, sem copiar os dados para um banco antes.
 
 ## Endpoints
 
-| Method and path | Returns | Reads |
+| Método e caminho | Retorna | Lê |
 |---|---|---|
-| `GET /v1/sales/daily?start&end&channel&limit&cursor` | orders and revenue per day and channel, paged | gold |
-| `GET /v1/sales/summary?start&end&group_by=channel\|month` | totals for a period | gold |
-| `GET /v1/categories/top?month&limit` | categories ranked by revenue | gold |
-| `GET /v1/customers/{id}/orders?limit&cursor` | one customer's orders, newest first, paged | silver |
-| `GET /v1/orders/{id}` | one order with its line items | silver |
-| `GET /health` | status, data version, row counts | gold |
+| `GET /v1/sales/daily?start&end&channel&limit&cursor` | pedidos e faturamento por dia e canal, paginado | gold |
+| `GET /v1/sales/summary?start&end&group_by=channel\|month` | totais de um período | gold |
+| `GET /v1/categories/top?month&limit` | categorias ordenadas por faturamento | gold |
+| `GET /v1/customers/{id}/orders?limit&cursor` | pedidos de um cliente, mais recentes primeiro, paginado | silver |
+| `GET /v1/orders/{id}` | um pedido com seus itens | silver |
+| `GET /health` | status, versão dos dados, contagens de linhas | gold |
 
-Money is integer cents. Timestamps are UTC. Business days are UTC-3. Interactive docs at `/docs`, the contract at `/openapi.json`.
+Dinheiro em centavos inteiros. Timestamps em UTC. Dias de negócio em UTC-3. Documentação interativa em `/docs`, o contrato em `/openapi.json`.
 
 ```mermaid
 flowchart LR
@@ -61,148 +61,148 @@ flowchart LR
 ```bash
 git clone https://github.com/silvano-moraes-de-souza/sales-analytics-api
 cd sales-analytics-api
-docker compose up --build     # builds a small lakehouse, serves on localhost:8000
+docker compose up --build     # constrói um lakehouse pequeno, serve em localhost:8000
 curl "localhost:8000/v1/sales/summary?start=2025-01-01&end=2025-12-31&group_by=month"
 ```
 
-Without Docker:
+Sem Docker:
 
 ```bash
 uv sync
-uv run pytest                                  # 20 tests
-uv run sales-api seed --scale 0.1 --lake lake  # lakehouse from the day-04 pipeline
+uv run pytest                                  # 20 testes
+uv run sales-api seed --scale 0.1 --lake lake  # lakehouse pelo pipeline do dia 04
 uv run sales-api serve --lake lake             # http://127.0.0.1:8000/docs
-uv run python -m bench.run                     # rebuilds results/ and the charts
+uv run python -m bench.run                     # reconstrói results/ e os gráficos
 ```
 
-## Results
+## Resultados
 
-Measured on a laptop (Intel 11th gen Tiger Lake, 6 cores, 24 GB RAM, Windows 11) with a ShopFlow scale 10 lakehouse: 1,000,000 orders over 731 days, 2,193 rows in `daily_sales`. The API runs in one uvicorn process; the load generator runs on the same machine with one thread and one keep-alive connection per client, 8 seconds per case. Every JSON in [`results/`](results/) records the machine and the commit.
+Medido em um laptop (Intel Tiger Lake de 11ª geração, 6 núcleos, 24 GB de RAM, Windows 11) com um lakehouse ShopFlow na escala 10: 1.000.000 de pedidos ao longo de 731 dias, 2.193 linhas em `daily_sales`. A API roda num único processo uvicorn; o gerador de carga roda na mesma máquina com uma thread e uma conexão keep-alive por cliente, 8 segundos por caso. Cada JSON em [`results/`](results/) registra a máquina e o commit.
 
-### Latency and throughput over HTTP
+### Latência e throughput sobre HTTP
 
-| Endpoint | 1 client: p50 / p95 | 8 clients: p50 / p95 / p99 | Requests per second (1 / 8 / 32 clients) |
+| Endpoint | 1 cliente: p50 / p95 | 8 clientes: p50 / p95 / p99 | Requisições por segundo (1 / 8 / 32 clientes) |
 |---|---:|---:|---:|
-| Summary by month (gold) | 4.6 / 7.2 ms | 15.4 / 24.5 / 36.0 ms | 198 / 489 / 465 |
-| Daily sales page (gold) | 4.2 / 7.6 ms | 14.9 / 32.1 / 53.7 ms | 190 / 473 / 554 |
-| Top categories (gold) | 3.0 / 6.4 ms | 11.6 / 16.0 / 19.4 ms | 285 / 661 / 667 |
-| Customer orders (silver) | 20.3 / 26.1 ms | 92.1 / 169 / 205 ms | 45 / 81 / 78 |
-| Order detail (silver) | 30.2 / 40.1 ms | 130 / 198 / 249 ms | 31 / 60 / 63 |
-| Summary revalidated with ETag (304) | | 1.9 / 3.4 / 4.9 ms | 3,763 at 8 clients |
+| Resumo por mês (gold) | 4,6 / 7,2 ms | 15,4 / 24,5 / 36,0 ms | 198 / 489 / 465 |
+| Página de vendas diárias (gold) | 4,2 / 7,6 ms | 14,9 / 32,1 / 53,7 ms | 190 / 473 / 554 |
+| Categorias principais (gold) | 3,0 / 6,4 ms | 11,6 / 16,0 / 19,4 ms | 285 / 661 / 667 |
+| Pedidos de um cliente (silver) | 20,3 / 26,1 ms | 92,1 / 169 / 205 ms | 45 / 81 / 78 |
+| Detalhe de pedido (silver) | 30,2 / 40,1 ms | 130 / 198 / 249 ms | 31 / 60 / 63 |
+| Resumo revalidado com ETag (304) | | 1,9 / 3,4 / 4,9 ms | 3.763 com 8 clientes |
 
-![Latency by endpoint](docs/assets/latency_by_endpoint.png)
+![Latência por endpoint](docs/assets/latency_by_endpoint.png)
 
-![Throughput by concurrency](docs/assets/throughput_by_concurrency.png)
+![Throughput por concorrência](docs/assets/throughput_by_concurrency.png)
 
-Two things stand out. Throughput stops growing after 8 clients: one Python process is the ceiling, and more clients only queue. And the silver endpoints are 4 to 10 times slower than the gold ones with one client, because finding one customer or one order in Parquet means scanning: there is no index. Those two endpoints are what day 07 puts a cache in front of.
+Duas coisas se destacam. O throughput para de crescer depois de 8 clientes: um processo Python é o teto, e mais clientes só enfileiram. E os endpoints silver são 4 a 10 vezes mais lentos que os gold com um cliente, porque encontrar um cliente ou um pedido no Parquet significa varrer: não há índice. Esses dois endpoints são o que o dia 07 coloca um cache na frente.
 
-### What the gold layer saves
+### O que a camada gold economiza
 
-The monthly summary of 2025, same answer both ways (asserted), in-process.
+O resumo mensal de 2025, mesma resposta dos dois jeitos (assertado), em processo.
 
-| Source | Rows read | Median |
+| Origem | Linhas lidas | Mediana |
 |---|---:|---:|
-| Gold `daily_sales`, loaded in memory | 2,193 | 3.7 ms |
-| Silver orders, aggregated on every call | 1,000,000 | 86.4 ms |
+| Gold `daily_sales`, carregada em memória | 2.193 | 3,7 ms |
+| Pedidos silver, agregados a cada chamada | 1.000.000 | 86,4 ms |
 
-### What a bound parameter costs
+### O que um parâmetro bound custa
 
-In-process, median of 300 runs.
+Em processo, mediana de 300 execuções.
 
-| Query | Median |
+| Consulta | Mediana |
 |---|---:|
-| `SELECT 1` | 0.19 ms |
-| `SELECT ?` with one bound parameter | 1.88 ms |
-| Summary with typed literals | 2.35 ms |
-| Summary with two bound parameters | 5.67 ms |
+| `SELECT 1` | 0,19 ms |
+| `SELECT ?` com um parâmetro bound | 1,88 ms |
+| Resumo com literais tipados | 2,35 ms |
+| Resumo com dois parâmetros bound | 5,67 ms |
 
-A bound parameter adds about 1.7 ms in DuckDB's Python client, more than the query itself on a small table. Preparing a statement once and executing it with parameters is not available from Python (`EXECUTE` cannot take bound values). So dates and integers are rendered as typed literals and only free text is bound.
+Um parâmetro bound adiciona cerca de 1,7 ms no cliente Python do DuckDB, mais do que a própria consulta numa tabela pequena. Preparar um statement uma vez e executá-lo com parâmetros não está disponível a partir do Python (`EXECUTE` não aceita valores bound). Então datas e inteiros são renderizados como literais tipados e só texto livre é bound.
 
-### The load generator mattered
+### O gerador de carga importou
 
-The first version of the benchmark drove the API with `httpx.AsyncClient` from the benchmark process. It reported a fraction of the throughput shown here, and a 304 that runs no query came out slower than a real query, which made no sense. Calling the server with a plain `http.client` connection showed the client was the bottleneck. The numbers above use one thread and one raw connection per client; that earlier run was discarded.
+A primeira versão do benchmark dirigia a API com `httpx.AsyncClient` a partir do processo do benchmark. Ela reportava uma fração do throughput mostrado aqui, e um 304 que não roda consulta saía mais lento que uma consulta real, o que não fazia sentido. Chamar o servidor com uma conexão `http.client` simples mostrou que o cliente era o gargalo. Os números acima usam uma thread e uma conexão crua por cliente; aquela execução anterior foi descartada.
 
-## How it works
+## Como funciona
 
-### One connection, one cursor per request
+### Uma conexão, um cursor por requisição
 
-[`store.py`](src/sales_analytics_api/store.py) opens DuckDB once. The two gold tables are small and are loaded into memory at startup; silver stays on disk as Parquet behind views. Each request takes its own cursor from the shared connection, which is how DuckDB is meant to be used from several threads.
+[`store.py`](src/sales_analytics_api/store.py) abre o DuckDB uma vez. As duas tabelas gold são pequenas e são carregadas em memória na inicialização; a silver fica em disco como Parquet atrás de views. Cada requisição pega seu próprio cursor da conexão compartilhada, que é como o DuckDB deve ser usado a partir de várias threads.
 
-Settings do not carry over to cursors. The time zone was first set on the main connection only, so requests fell back to the machine's time zone and one order near midnight moved to another day. A test that compares the gold summary with the same summary computed from silver caught it. The setting is now `SET GLOBAL`.
+Configurações não se propagam para os cursores. O fuso foi definido primeiro só na conexão principal, então as requisições caíam para o fuso da máquina e um pedido perto da meia-noite mudou de dia. Um teste que compara o resumo gold com o mesmo resumo computado da silver capturou isso. A configuração agora é `SET GLOBAL`.
 
-### Keyset pagination with opaque cursors
+### Paginação keyset com cursores opacos
 
-A page returns `next_cursor`, the sort key of its last row encoded in base64. The next request resumes right after that key, so page 500 costs the same as page 1. A test walks every page of a listing and checks that the rows are exactly the unpaged result: nothing repeated, nothing skipped.
+Uma página retorna `next_cursor`, a chave de ordenação da sua última linha codificada em base64. A próxima requisição retoma logo depois dessa chave, então a página 500 custa o mesmo que a página 1. Um teste percorre todas as páginas de uma listagem e verifica que as linhas são exatamente o resultado sem paginação: nada repetido, nada pulado.
 
-### Values in SQL
+### Valores em SQL
 
-Free text from a request (a channel name) is always a bound parameter. Integers, dates and timestamps are rendered as typed literals by a small function that refuses anything that is not already an `int`, `date` or `datetime`. Values inside a client-supplied cursor are parsed into those types first; if that fails the answer is 400. No request text is concatenated into SQL, and the tests send hostile filters and cursors to prove it.
+Texto livre vindo de uma requisição (um nome de canal) é sempre um parâmetro bound. Inteiros, datas e timestamps são renderizados como literais tipados por uma pequena função que recusa qualquer coisa que não seja `int`, `date` ou `datetime`. Valores dentro de um cursor fornecido pelo cliente são parseados para esses tipos primeiro; se isso falhar a resposta é 400. Nenhum texto de requisição é concatenado em SQL, e os testes enviam filtros e cursores hostis para provar isso.
 
-The reason is in the results: binding a parameter costs more than the query.
+O motivo está nos resultados: fazer bind de um parâmetro custa mais que a consulta.
 
-### Errors and conditional requests
+### Erros e requisições condicionais
 
-Every error is `application/problem+json` (RFC 9457) with `title`, `status` and, for validation errors, the offending fields. Data only changes when the gold layer is rebuilt, so each `GET /v1/...` carries an ETag derived from the data version and the URL. A client that sends it back gets `304 Not Modified` before any query runs.
+Todo erro é `application/problem+json` (RFC 9457) com `title`, `status` e, para erros de validação, os campos ofensores. Os dados só mudam quando a camada gold é reconstruída, então cada `GET /v1/...` carrega um ETag derivado da versão dos dados e da URL. Um cliente que o envia de volta recebe `304 Not Modified` antes de qualquer consulta rodar.
 
-## Engineering decisions
+## Decisões de engenharia
 
-| Decision | Alternative | Why |
+| Decisão | Alternativa | Motivo |
 |---|---|---|
-| DuckDB reading Parquet in place | Load the gold layer into PostgreSQL | No second copy to keep in sync; the lakehouse stays the single source. The cost is slow point lookups on silver, measured above. |
-| Gold in memory, silver on disk | Everything as Parquet views | Gold is 2,193 rows; memory makes those endpoints a few milliseconds. Silver is a million rows and stays on disk. |
-| Typed literals for ints and dates, bound parameters for text | Bind everything | 2.4x faster summary (2.35 vs 5.67 ms). Safe because only values already parsed into `int`, `date` or `datetime` are rendered, and tests attack it. |
-| Keyset cursors, opaque to the client | `page` and `OFFSET` | Constant cost per page (day 05 measured OFFSET at 5,141x slower halfway through a million rows), and the client cannot depend on the cursor format. |
-| `SET GLOBAL TimeZone = 'UTC'` | Session setting | Cursors do not inherit session settings; a wrong time zone silently moves orders across day boundaries. |
-| Integer cents everywhere | Floats or decimals as JSON numbers | No rounding. The gold layer of day 04 was fixed to store BIGINT instead of double when this project found it. |
-| ETag from data version + URL | No caching headers | The data changes only when gold is rebuilt, so revalidation is safe and costs 1.9 ms instead of a query. |
-| `application/problem+json` for every error | FastAPI's default error bodies | One error shape for clients to handle, with field-level detail on validation errors. |
+| DuckDB lendo Parquet no lugar | Carregar a camada gold no PostgreSQL | Nenhuma segunda cópia para manter sincronizada; o lakehouse continua a fonte única. O custo são lookups pontuais lentos na silver, medidos acima. |
+| Gold em memória, silver em disco | Tudo como views Parquet | Gold tem 2.193 linhas; memória deixa esses endpoints em poucos milissegundos. Silver tem um milhão de linhas e fica em disco. |
+| Literais tipados para ints e datas, parâmetros bound para texto | Bind de tudo | Resumo 2,4x mais rápido (2,35 contra 5,67 ms). Seguro porque só valores já parseados para `int`, `date` ou `datetime` são renderizados, e os testes atacam isso. |
+| Cursores keyset, opacos para o cliente | `page` e `OFFSET` | Custo constante por página (o dia 05 mediu OFFSET 5.141x mais lento na metade de um milhão de linhas), e o cliente não pode depender do formato do cursor. |
+| `SET GLOBAL TimeZone = 'UTC'` | Configuração de sessão | Cursores não herdam configurações de sessão; um fuso errado move pedidos silenciosamente entre dias. |
+| Centavos inteiros em tudo | Floats ou decimais como números JSON | Sem arredondamento. A camada gold do dia 04 foi corrigida para guardar BIGINT em vez de double quando este projeto encontrou isso. |
+| ETag de versão dos dados + URL | Sem headers de cache | Os dados só mudam quando gold é reconstruída, então revalidar é seguro e custa 1,9 ms em vez de uma consulta. |
+| `application/problem+json` para todo erro | Corpos de erro padrão do FastAPI | Um formato de erro para os clientes tratarem, com detalhe por campo nos erros de validação. |
 
 
-## Tests
+## Testes
 
-20 tests on Python 3.11, 3.12 and 3.13 in CI, plus a Docker Compose job that starts the container and calls the API.
+20 testes em Python 3.11, 3.12 e 3.13 no CI, mais um job Docker Compose que sobe o container e chama a API.
 
-| What | Checked by |
+| O quê | Verificado por |
 |---|---|
-| Revenue matches the ShopFlow source to the cent | summary total vs a query on the source files |
-| Gold and silver give the same summary | field by field equality (this caught the time zone bug) |
-| Pagination covers every row exactly once, in order | walking all pages of two listings |
-| Order detail adds up | line items sum to the subtotal; subtotal, discount and shipping give the total |
-| Errors | nine bad requests, each answered with the right status as problem+json |
-| Injection | a quoted `OR '1'='1'` filter returns nothing; hostile cursors get 400 or are treated as plain values; data unchanged afterwards |
-| Conditional requests | same URL with `If-None-Match` gives 304 with an empty body |
-| Contract | `/openapi.json` lists exactly the six routes and the `Problem` schema |
+| Faturamento bate com a origem ShopFlow ao centavo | total do resumo contra uma consulta nos arquivos de origem |
+| Gold e silver dão o mesmo resumo | igualdade campo a campo (isso capturou o bug de fuso) |
+| Paginação cobre cada linha exatamente uma vez, em ordem | percorrendo todas as páginas de duas listagens |
+| Detalhe de pedido fecha | itens somam o subtotal; subtotal, desconto e frete dão o total |
+| Erros | nove requisições ruins, cada uma respondida com o status certo como problem+json |
+| Injeção | um filtro `OR '1'='1'` com aspas não retorna nada; cursores hostis recebem 400 ou são tratados como valores simples; dados inalterados depois |
+| Requisições condicionais | mesma URL com `If-None-Match` dá 304 com corpo vazio |
+| Contrato | `/openapi.json` lista exatamente as seis rotas e o schema `Problem` |
 
-## Limitations
+## Limitações
 
-- One process. Throughput tops out near 500 to 670 requests per second on the gold endpoints; more uvicorn workers would scale it, each with its own copy of gold in memory. Not measured.
-- Point lookups on silver scan Parquet (20 to 30 ms each, 60 to 80 requests per second). A cache (day 07) or an indexed store is needed for those.
-- No authentication or rate limiting; the gateway on day 18 adds them.
-- The data version is read at startup. Rebuilding the gold layer requires restarting the API.
-- Load generator and server share one machine, so they compete for CPU. Latency is measured at the client.
-- The ETag is weak and per URL; there is no `Vary` handling because responses do not depend on headers.
+- Um processo. O throughput estaciona perto de 500 a 670 requisições por segundo nos endpoints gold; mais workers uvicorn escalaria, cada um com sua própria cópia de gold em memória. Não medido.
+- Lookups pontuais na silver varrem Parquet (20 a 30 ms cada, 60 a 80 requisições por segundo). Um cache (dia 07) ou um armazenamento indexado é necessário para esses.
+- Sem autenticação ou rate limiting; o gateway do dia 18 adiciona isso.
+- A versão dos dados é lida na inicialização. Reconstruir a camada gold exige reiniciar a API.
+- Gerador de carga e servidor dividem uma máquina, então competem por CPU. A latência é medida no cliente.
+- O ETag é fraco e por URL; não há tratamento de `Vary` porque as respostas não dependem de headers.
 
 
-## Project structure
+## Estrutura do projeto
 
 ```
 src/sales_analytics_api/
-  app.py          routes, validation, problem+json errors, ETag middleware
-  queries.py      SQL per endpoint, typed literals and bound text
-  store.py        DuckDB connection, gold in memory, silver views, data version
-  models.py       response contract (Pydantic)
-  pagination.py   opaque keyset cursors
-  seed.py         builds a lakehouse with the day-04 pipeline
+  app.py          rotas, validação, erros problem+json, middleware de ETag
+  queries.py      SQL por endpoint, literais tipados e texto bound
+  store.py        conexão DuckDB, gold em memória, views silver, versão dos dados
+  models.py       contrato de resposta (Pydantic)
+  pagination.py   cursores keyset opacos
+  seed.py         constrói um lakehouse com o pipeline do dia 04
   cli.py          sales-api seed | serve
-bench/            load generator, benchmarks and charts
-results/          benchmark output (JSON, with machine and commit)
+bench/            gerador de carga, benchmarks e gráficos
+results/          saída do benchmark (JSON, com máquina e commit)
 tests/
 ```
 
-## Part of the series
+## Parte da série
 
-Day 06 of [30 Days of Data & Software Engineering](https://github.com/silvano-moraes-de-souza/30-days-data-eng). It serves the gold and silver layers of [mini-lakehouse](https://github.com/silvano-moraes-de-souza/mini-lakehouse) (day 04). Day 07 puts a cache in front of the slow endpoints measured here.
+Dia 06 de [30 Dias de Dados e Engenharia de Software](https://github.com/silvano-moraes-de-souza/30-days-data-eng). Serve as camadas gold e silver de [mini-lakehouse](https://github.com/silvano-moraes-de-souza/mini-lakehouse) (dia 04). O dia 07 coloca um cache na frente dos endpoints lentos medidos aqui.
 
-## Author
+## Autor
 
-**Silvano Moraes de Souza** · [LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfolio](https://silvanomsouza.vercel.app/)
+**Silvano Moraes de Souza** · [LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfólio](https://silvanomsouza.vercel.app/)
